@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 수학 문제 해결사</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans KR & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- KaTeX for Math Rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <!-- Marked.js for Markdown Rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Nerdamer: 브라우저 자체 구동 무료 대수학/미적분/방정식 엔진 (API 키 불필요) -->
+    <script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/all.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* 마크다운 및 수식 스타일링 */
+        .markdown-body h1, .markdown-body h2, .markdown-body h3 {
+            font-weight: 700;
+            margin-top: 1.25rem;
+            margin-bottom: 0.75rem;
+            color: #1e293b;
+        }
+        .markdown-body h3 { font-size: 1.125rem; }
+        .markdown-body p {
+            margin-bottom: 0.75rem;
+            line-height: 1.7;
+            color: #334155;
+        }
+        .markdown-body ul, .markdown-body ol {
+            margin-left: 1.5rem;
+            margin-bottom: 1rem;
+            list-style-type: decimal;
+        }
+        .markdown-body li {
+            margin-bottom: 0.5rem;
+            line-height: 1.6;
+        }
+        .markdown-body strong {
+            color: #0f172a;
+            font-weight: 600;
+        }
+        .markdown-body blockquote {
+            border-left: 4px solid #6366f1;
+            background-color: #eef2ff;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            margin: 1rem 0;
+            color: #3730a3;
+        }
+        .katex-display {
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding: 0.5rem 0;
+        }
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- 상단 네비게이션 바 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-sm">
+                    <i data-lucide="calculator" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">AI 수학 마스터</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">단계별 친절한 해설과 완벽한 수식 렌더링</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg hidden sm:inline-flex items-center gap-1">
+                    <i data-lucide="wifi" class="w-3.5 h-3.5"></i>
+                    <span>API 키 불필요 · 무료 자체 엔진</span>
+                </span>
+                <button id="clearAllBtn" class="text-sm text-slate-500 hover:text-slate-800 px-3 py-1.5 rounded-lg hover:bg-slate-100 transition flex items-center gap-1.5">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span>초기화</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 알림 메시지 박스 (alert 대체용) -->
+    <div id="toastBox" class="fixed top-20 left-4 right-4 sm:left-auto sm:right-4 z-50 transform transition-all duration-300 -translate-y-4 sm:translate-y-0 sm:translate-x-full opacity-0 pointer-events-none flex justify-center sm:justify-end">
+        <div id="toastContent" class="flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border bg-white text-slate-800 w-full sm:w-auto max-w-sm">
+            <i id="toastIcon" data-lucide="info" class="w-5 h-5 text-indigo-600 shrink-0"></i>
+            <p id="toastMessage" class="text-sm font-medium break-keep"></p>
+        </div>
+    </div>
+
+    <!-- 메인 컨텐츠 영역 -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
+            
+            <!-- 왼쪽: 문제 입력 패널 (5칸) -->
+            <div class="lg:col-span-5 space-y-5">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="pen-tool" class="w-4 h-4 text-indigo-600"></i>
+                            문제 입력하기
+                        </h2>
+                        <span class="text-xs font-medium px-2.5 py-1 bg-indigo-50 text-indigo-700 rounded-full">방정식 · 미적분 · 수식</span>
+                    </div>
+
+                    <!-- 예시 문제 빠른 선택 -->
+                    <div class="mb-4">
+                        <p class="text-xs text-slate-500 mb-2 font-medium">💡 예시 문제로 바로 테스트해보세요:</p>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" class="example-btn text-xs bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 px-2.5 py-1.5 rounded-lg transition border border-transparent hover:border-indigo-200" data-prompt="이차방정식 2x^2 - 5x - 3 = 0 의 해를 구하시오">
+                                이차방정식
+                            </button>
+                            <button type="button" class="example-btn text-xs bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 px-2.5 py-1.5 rounded-lg transition border border-transparent hover:border-indigo-200" data-prompt="미분 x^3 - 3x^2 + 2">
+                                다항식 미분
+                            </button>
+                            <button type="button" class="example-btn text-xs bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 px-2.5 py-1.5 rounded-lg transition border border-transparent hover:border-indigo-200" data-prompt="적분 3x^2 + 2x - 1">
+                                부정적분
+                            </button>
+                            <button type="button" class="example-btn text-xs bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 px-2.5 py-1.5 rounded-lg transition border border-transparent hover:border-indigo-200" data-prompt="인수분해 x^3 - 6x^2 + 11x - 6">
+                                인수분해
+                            </button>
+                            <button type="button" class="example-btn text-xs bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 px-2.5 py-1.5 rounded-lg transition border border-transparent hover:border-indigo-200" data-prompt="연립방정식 x + y = 5, 2x - y = 4">
+                                연립방정식
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 텍스트 입력창 -->
+                    <div class="mb-4">
+                        <label for="problemInput" class="sr-only">수학 문제 입력</label>
+                        <textarea id="problemInput" rows="4" class="w-full rounded-xl border border-slate-300 p-3.5 text-sm text-slate-800 placeholder-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition resize-none" placeholder="수학 식이나 문제를 입력하세요.&#10;예: 2x^2 - 5x - 3 = 0&#10;예: 미분 x^3 + 2x&#10;예: 적분 3x^2 - 4x + 1&#10;예: (25 * 4) + 120 / 6"></textarea>
+                        <div class="mt-2 flex flex-wrap gap-1.5 text-[11px] text-slate-500">
+                            <span class="bg-slate-100 px-2 py-0.5 rounded">거듭제곱: <code class="text-indigo-600 font-bold">x^2</code></span>
+                            <span class="bg-slate-100 px-2 py-0.5 rounded">루트: <code class="text-indigo-600 font-bold">sqrt(16)</code></span>
+                            <span class="bg-slate-100 px-2 py-0.5 rounded">삼각함수: <code class="text-indigo-600 font-bold">sin(x)</code></span>
+                        </div>
+                    </div>
+
+                    <!-- 풀이 옵션 선택 -->
+                    <div class="mb-5">
+                        <label class="text-xs font-medium text-slate-600 block mb-2">해설 스타일 선택</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="solveMode" value="detailed" class="peer sr-only" checked>
+                                <div class="text-center py-2 px-3 rounded-xl border border-slate-200 text-xs font-medium text-slate-600 peer-checked:bg-indigo-50 peer-checked:border-indigo-500 peer-checked:text-indigo-700 transition">
+                                    📖 친절한 단계별 해설
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="solveMode" value="concise" class="peer sr-only">
+                                <div class="text-center py-2 px-3 rounded-xl border border-slate-200 text-xs font-medium text-slate-600 peer-checked:bg-indigo-50 peer-checked:border-indigo-500 peer-checked:text-indigo-700 transition">
+                                    ⚡ 핵심 공식 및 빠른 정답
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 풀이 시작 버튼 -->
+                    <button type="button" id="solveBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold py-3.5 px-4 rounded-xl shadow-sm hover:shadow transition flex items-center justify-center gap-2 text-sm">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        <span>즉시 문제 풀이 시작</span>
+                    </button>
+                </div>
+
+                <!-- 최근 풀이 기록 -->
+                <div id="historySection" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 hidden">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                            <i data-lucide="history" class="w-4 h-4 text-slate-500"></i>
+                            최근 풀이 기록
+                        </h3>
+                        <button id="clearHistoryBtn" class="text-xs text-slate-400 hover:text-red-500 transition">기록 삭제</button>
+                    </div>
+                    <ul id="historyList" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                        <!-- 기록 아이템이 동적으로 추가됨 -->
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 오른쪽: AI 풀이 결과 패널 (7칸) -->
+            <div class="lg:col-span-7">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 min-h-[500px] flex flex-col">
+                    <!-- 결과 헤더 -->
+                    <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="book-open-check" class="w-5 h-5 text-emerald-600"></i>
+                            풀이 및 해설
+                        </h2>
+                        <button id="copyResultBtn" class="hidden text-xs font-medium text-slate-600 hover:text-indigo-600 bg-slate-100 hover:bg-indigo-50 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>해설 복사</span>
+                        </button>
+                    </div>
+
+                    <!-- 결과 본문 영역 -->
+                    <div class="p-5 sm:p-6 flex-1 flex flex-col">
+                        
+                        <!-- 1. 초기 대기 상태 -->
+                        <div id="emptyState" class="flex-1 flex flex-col items-center justify-center text-center py-12 px-4">
+                            <div class="w-16 h-16 bg-indigo-50 text-indigo-500 rounded-2xl flex items-center justify-center mb-4">
+                                <i data-lucide="sigma" class="w-8 h-8"></i>
+                            </div>
+                            <h3 class="text-base font-bold text-slate-800 mb-1">API 키 없이 바로 푸는 수학 엔진</h3>
+                            <p class="text-sm text-slate-500 max-w-md leading-relaxed">
+                                사칙연산, 일차/이차/연립방정식, 인수분해, 미분, 적분, 식 전개를<br>
+                                별도의 로그인이나 API 키 없이 브라우저에서 즉시 계산해 드립니다.
+                            </p>
+                        </div>
+
+                        <!-- 2. 로딩 상태 -->
+                        <div id="loadingState" class="hidden flex-1 flex flex-col items-center justify-center text-center py-16">
+                            <div class="relative w-14 h-14 mb-4">
+                                <div class="absolute inset-0 rounded-full border-4 border-indigo-100"></div>
+                                <div class="absolute inset-0 rounded-full border-4 border-indigo-600 border-t-transparent animate-spin"></div>
+                                <div class="absolute inset-0 flex items-center justify-center text-indigo-600">
+                                    <i data-lucide="brain-circuit" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <h3 class="text-base font-bold text-slate-800 mb-1">문제를 분석하고 있습니다...</h3>
+                            <p class="text-xs text-slate-500">수식을 계산하고 논리적인 풀이 과정을 정리하는 중입니다.</p>
+                        </div>
+
+                        <!-- 3. 풀이 결과 출력 영역 -->
+                        <div id="resultContainer" class="hidden space-y-6">
+                            <!-- 인식된 문제 요약 박스 -->
+                            <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-4">
+                                <div class="flex items-center gap-1.5 text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+                                    <i data-lucide="file-question" class="w-3.5 h-3.5 text-indigo-500"></i>
+                                    <span>분석된 문제</span>
+                                </div>
+                                <div id="parsedProblemText" class="text-sm text-slate-800 font-medium leading-relaxed"></div>
+                            </div>
+
+                            <!-- 최종 정답 하이라이트 박스 -->
+                            <div class="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl p-4 sm:p-5 shadow-sm">
+                                <div class="flex items-center gap-2 text-xs font-bold text-emerald-700 mb-1.5">
+                                    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
+                                    <span>최종 정답</span>
+                                </div>
+                                <div id="finalAnswerText" class="text-base sm:text-lg font-bold text-emerald-950"></div>
+                            </div>
+
+                            <!-- 단계별 상세 풀이 -->
+                            <div>
+                                <div class="flex items-center gap-1.5 text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 pb-2 border-b border-slate-100">
+                                    <i data-lucide="list-ordered" class="w-4 h-4 text-indigo-500"></i>
+                                    <span>단계별 풀이 과정</span>
+                                </div>
+                                <div id="solutionStepsBody" class="markdown-body text-sm sm:text-base"></div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Lucide 아이콘 초기화
+        lucide.createIcons();
+
+        // DOM 요소 참조
+        const problemInput = document.getElementById('problemInput');
+        const solveBtn = document.getElementById('solveBtn');
+        const clearAllBtn = document.getElementById('clearAllBtn');
+        const copyResultBtn = document.getElementById('copyResultBtn');
+
+        // 상태 뷰 요소
+        const emptyState = document.getElementById('emptyState');
+        const loadingState = document.getElementById('loadingState');
+        const resultContainer = document.getElementById('resultContainer');
+        const parsedProblemText = document.getElementById('parsedProblemText');
+        const finalAnswerText = document.getElementById('finalAnswerText');
+        const solutionStepsBody = document.getElementById('solutionStepsBody');
+
+        // 기록 관리 요소
+        const historySection = document.getElementById('historySection');
+        const historyList = document.getElementById('historyList');
+        const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+        // 상태 변수
+        let lastRawSolutionMarkdown = '';
+        let solveHistory = [];
+
+        // 로컬 스토리지에서 기록 불러오기
+        try {
+            const saved = localStorage.getItem('ai_math_history');
+            if (saved) {
+                solveHistory = JSON.parse(saved);
+                renderHistory();
+            }
+        } catch (e) {}
+
+        // 예시 문제 버튼 이벤트 등록
+        document.querySelectorAll('.example-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                problemInput.value = btn.getAttribute('data-prompt') || '';
+                problemInput.focus();
+                showToast('예시 문제가 입력되었습니다.');
+            });
+        });
+
+        // 토스트 알림 함수 (alert 대체)
+        let toastTimeout;
+        function showToast(message, type = 'info') {
+            const toastBox = document.getElementById('toastBox');
+            const toastMessage = document.getElementById('toastMessage');
+            const toastIcon = document.getElementById('toastIcon');
+            const toastContent = document.getElementById('toastContent');
+
+            toastMessage.textContent = message;
+
+            if (type === 'error') {
+                toastContent.className = 'flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border border-red-200 bg-red-50 text-red-900 max-w-sm';
+                toastIcon.setAttribute('data-lucide', 'alert-circle');
+                toastIcon.className = 'w-5 h-5 text-red-600 shrink-0';
+            } else if (type === 'success') {
+                toastContent.className = 'flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border border-emerald-200 bg-emerald-50 text-emerald-900 max-w-sm';
+                toastIcon.setAttribute('data-lucide', 'check-circle');
+                toastIcon.className = 'w-5 h-5 text-emerald-600 shrink-0';
+            } else {
+                toastContent.className = 'flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border border-slate-200 bg-white text-slate-800 max-w-sm';
+                toastIcon.setAttribute('data-lucide', 'info');
+                toastIcon.className = 'w-5 h-5 text-indigo-600 shrink-0';
+            }
+            lucide.createIcons();
+
+            toastBox.classList.remove('-translate-y-4', 'sm:translate-x-full', 'opacity-0', 'pointer-events-none');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toastBox.classList.add('-translate-y-4', 'sm:translate-x-full', 'opacity-0', 'pointer-events-none');
+            }, 3500);
+        }
+
+        // 전체 초기화 버튼
+        clearAllBtn.addEventListener('click', () => {
+            problemInput.value = '';
+            resultContainer.classList.add('hidden');
+            loadingState.classList.add('hidden');
+            copyResultBtn.classList.add('hidden');
+            emptyState.classList.remove('hidden');
+            showToast('입력창과 결과가 초기화되었습니다.');
+        });
+
+        // 해설 복사 버튼 (iframe 호환 execCommand 사용)
+        copyResultBtn.addEventListener('click', () => {
+            if (!lastRawSolutionMarkdown) return;
+            const textarea = document.createElement('textarea');
+            textarea.value = lastRawSolutionMarkdown;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('풀이와 정답이 클립보드에 복사되었습니다!', 'success');
+            } catch (err) {
+                showToast('복사에 실패했습니다.', 'error');
+            }
+            document.body.removeChild(textarea);
+        });
+
+        // 수식 렌더링 헬퍼 (KaTeX)
+        function renderMathInElementSafe(element) {
+            if (typeof renderMathInElement === 'function') {
+                renderMathInElement(element, {
+                    delimiters: [
+                        { left: '$$', right: '$$', display: true },
+                        { left: '$', right: '$', display: false },
+                        { left: '\\(', right: '\\)', display: false },
+                        { left: '\\[', right: '\\]', display: true }
+                    ],
+                    throwOnError: false
+                });
+            }
+        }
+
+        // Nerdamer 객체를 안전하게 LaTeX 문자열로 변환하는 헬퍼
+        function safeToTeX(val) {
+            if (val === null || val === undefined) return '';
+            if (typeof val === 'object' && typeof val.toTeX === 'function') {
+                return val.toTeX();
+            }
+            try {
+                return nerdamer(String(val)).toTeX();
+            } catch (e) {
+                return String(val);
+            }
+        }
+
+        // =====================================================================
+        // 브라우저 자체 구동 수학 해결 엔진 (API 키 불필요, 100% 클라이언트 연산)
+        // =====================================================================
+        function solveMathLocally(rawInput, mode) {
+            const inputStr = String(rawInput || '').trim();
+            if (!inputStr) {
+                throw new Error('수학 문제를 입력해주세요.');
+            }
+
+            // 1. 기본 한국어/영문 연산 기호 변환
+            let expr = inputStr
+                .replace(/원주율|파이|π/g, 'pi')
+                .replace(/루트\s*\(([^)]+)\)/g, 'sqrt($1)')
+                .replace(/루트\s*([a-zA-Z0-9.]+)/g, 'sqrt($1)')
+                .replace(/세제곱/g, '^3')
+                .replace(/제곱/g, '^2')
+                .replace(/더하기|플러스|\bplus\b/gi, '+')
+                .replace(/빼기|마이너스|\bminus\b/gi, '-')
+                .replace(/곱하기|곱셈|\btimes\b/gi, '*')
+                .replace(/나누기|나눗셈|\bdivided\s+by\b/gi, '/')
+                .replace(/×/g, '*')
+                .replace(/÷/g, '/')
+                .replace(/²/g, '^2')
+                .replace(/³/g, '^3');
+
+            // 2. 연산 유형 판별
+            const isDiff = /(미분|도함수|f'\(x\)|d\/dx)/i.test(inputStr);
+            const isIntegrate = /(적분|부정적분|정적분|\\int)/i.test(inputStr);
+            const isFactor = /인수분해/i.test(inputStr);
+            const isExpand = /전개/i.test(inputStr);
+            const isSystem = expr.includes(',') && (expr.match(/=/g) || []).length >= 2;
+
+            // 수식 부분만 남기기 (영어 함수명과 수학 기호, 숫자, 콤마, 등호 보존)
+            const cleanExpr = expr
+                .replace(/[가-힣]/g, ' ')
+                .replace(/[?!;:'"~`]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+
+            if (!cleanExpr) {
+                throw new Error('계산할 수식을 찾을 수 없습니다. (예: 1+1, 2x^2-5x-3=0)');
+            }
+
+            // 3. 연립방정식
+            if (isSystem) {
+                const eqs = cleanExpr.split(',').map(s => s.trim()).filter(Boolean);
+                const rawSols = nerdamer.solveEquations(eqs);
+                const solText = Array.isArray(rawSols)
+                    ? rawSols.map(item => {
+                        if (Array.isArray(item) && item.length >= 2) {
+                            return `${safeToTeX(item[0])} = ${safeToTeX(item[1])}`;
+                        }
+                        return safeToTeX(String(item));
+                    }).join(', \\quad ')
+                    : safeToTeX(rawSols);
+
+                const eqsTex = eqs.map(e => safeToTeX(e)).join(', \\quad ');
+                return {
+                    parsedProblem: `연립방정식 $${eqsTex}$ 의 해를 구하시오.`,
+                    finalAnswer: `$${solText}$`,
+                    stepsMarkdown: mode === 'concise'
+                        ? `- 주어진 식을 연립하여 풀면 **$${solText}$** 입니다.`
+                        : `### 1단계: 식 정리\n$$${eqsTex}$$\n\n### 2단계: 해 구하기\n연립방정식을 풀어 미지수의 값을 구합니다:\n$$${solText}$$`
+                };
+            }
+
+            // 4. 미분
+            if (isDiff) {
+                const target = cleanExpr.replace(/^(f\(x\)\s*=|y\s*=)/i, '').trim();
+                const obj = nerdamer(target);
+                const diffObj = nerdamer.diff(obj, 'x');
+                return {
+                    parsedProblem: `함수 $${safeToTeX(obj)}$ 를 $x$에 대해 미분하시오.`,
+                    finalAnswer: `$${safeToTeX(diffObj)}$`,
+                    stepsMarkdown: mode === 'concise'
+                        ? `- 미분 공식 $(x^n)' = nx^{n-1}$ 을 적용하면 **$${safeToTeX(diffObj)}$** 입니다.`
+                        : `### 1단계: 대상 식\n$$${safeToTeX(obj)}$$\n\n### 2단계: 미분 계산\n$$${safeToTeX(diffObj)}$$`
+                };
+            }
+
+            // 5. 적분
+            if (isIntegrate) {
+                const target = cleanExpr.replace(/^(f\(x\)\s*=|y\s*=)/i, '').trim();
+                const obj = nerdamer(target);
+                const intObj = nerdamer.integrate(obj, 'x');
+                return {
+                    parsedProblem: `부정적분 $\\int (${safeToTeX(obj)})\\,dx$ 를 계산하시오.`,
+                    finalAnswer: `$${safeToTeX(intObj)} + C$`,
+                    stepsMarkdown: mode === 'concise'
+                        ? `- 적분 공식을 적용하면 **$${safeToTeX(intObj)} + C$** 입니다.`
+                        : `### 1단계: 피적분함수\n$$\\int (${safeToTeX(obj)})\\,dx$$\n\n### 2단계: 부정적분 결과 (적분상수 $C$)\n$$${safeToTeX(intObj)} + C$$`
+                };
+            }
+
+            // 6. 인수분해
+            if (isFactor) {
+                const obj = nerdamer(cleanExpr);
+                const factObj = nerdamer.factor(obj);
+                return {
+                    parsedProblem: `다항식 $${safeToTeX(obj)}$ 을 인수분해하시오.`,
+                    finalAnswer: `$${safeToTeX(factObj)}$`,
+                    stepsMarkdown: mode === 'concise'
+                        ? `- 인수분해 결과: **$${safeToTeX(factObj)}$**`
+                        : `### 1단계: 대상 다항식\n$$${safeToTeX(obj)}$$\n\n### 2단계: 인수분해 결과\n$$${safeToTeX(factObj)}$$`
+                };
+            }
+
+            // 7. 전개
+            if (isExpand) {
+                const obj = nerdamer(cleanExpr);
+                const expObj = nerdamer.expand(obj);
+                return {
+                    parsedProblem: `식 $${safeToTeX(obj)}$ 을 전개하시오.`,
+                    finalAnswer: `$${safeToTeX(expObj)}$`,
+                    stepsMarkdown: mode === 'concise'
+                        ? `- 전개 결과: **$${safeToTeX(expObj)}$**`
+                        : `### 1단계: 대상 식\n$$${safeToTeX(obj)}$$\n\n### 2단계: 전개 결과\n$$${safeToTeX(expObj)}$$`
+                };
+            }
+
+            // 8. 방정식 또는 등식 판별
+            if (cleanExpr.includes('=')) {
+                const parts = cleanExpr.split('=');
+                if (parts.length !== 2 || !parts[0].trim() || !parts[1].trim()) {
+                    throw new Error('등호(=) 양쪽에 식을 모두 입력해주세요.');
+                }
+
+                const lhs = nerdamer(parts[0]);
+                const rhs = nerdamer(parts[1]);
+                const vars = lhs.variables().concat(rhs.variables()).filter(v => v !== 'pi' && v !== 'e');
+
+                // 미지수가 없으면 참/거짓 판별
+                if (vars.length === 0) {
+                    const leftVal = Number(lhs.evaluate().text());
+                    const rightVal = Number(rhs.evaluate().text());
+                    const isSame = !Number.isNaN(leftVal) && !Number.isNaN(rightVal)
+                        ? Math.abs(leftVal - rightVal) < 1e-12
+                        : lhs.evaluate().toString() === rhs.evaluate().toString();
+                    const resultLabel = isSame ? '참 (True)' : '거짓 (False)';
+
+                    return {
+                        parsedProblem: `등식 $${safeToTeX(lhs)} = ${safeToTeX(rhs)}$ 의 참/거짓을 판별하시오.`,
+                        finalAnswer: `**${resultLabel}** ($${safeToTeX(lhs.evaluate())}$ ${isSame ? '=' : '\\neq'} $${safeToTeX(rhs.evaluate())}$) `,
+                        stepsMarkdown: mode === 'concise'
+                            ? `- 좌변 **${safeToTeX(lhs.evaluate())}**, 우변 **${safeToTeX(rhs.evaluate())}** → **${resultLabel}**`
+                            : `### 1단계: 양변 계산\n- 좌변: $${safeToTeX(lhs.evaluate())}$\n- 우변: $${safeToTeX(rhs.evaluate())}$\n\n### 2단계: 판별 결과\n**${resultLabel}**`
+                    };
+                }
+
+                const solveVar = vars[0] || 'x';
+                const solved = nerdamer.solve(cleanExpr, solveVar);
+                const elems = (solved && solved.symbol && Array.isArray(solved.symbol.elements))
+                    ? solved.symbol.elements
+                    : [];
+                const ansTex = elems.length > 0
+                    ? elems.map(el => `${solveVar} = ${safeToTeX(el)}`).join(', \\quad ')
+                    : `${solveVar} = ${safeToTeX(solved)}`;
+
+                return {
+                    parsedProblem: `방정식 $${safeToTeX(lhs)} = ${safeToTeX(rhs)}$ 의 해를 구하시오.`,
+                    finalAnswer: `$${ansTex}$`,
+                    stepsMarkdown: mode === 'concise'
+                        ? `- 해: **$${ansTex}$**`
+                        : `### 1단계: 주어진 방정식\n$$${safeToTeX(lhs)} = ${safeToTeX(rhs)}$$\n\n### 2단계: 해 구하기\n$$${ansTex}$$`
+                };
+            }
+
+            // 9. 일반 수식 계산
+            const obj = nerdamer(cleanExpr);
+            const simp = nerdamer.simplify(obj);
+            let finalObj = simp;
+            try {
+                finalObj = obj.evaluate();
+            } catch (e) {
+                finalObj = simp;
+            }
+
+            return {
+                parsedProblem: `수식 $${safeToTeX(obj)}$ 을 계산하시오.`,
+                finalAnswer: `$${safeToTeX(finalObj)}$`,
+                stepsMarkdown: mode === 'concise'
+                    ? `- 계산 결과: **$${safeToTeX(finalObj)}$**`
+                    : `### 1단계: 입력 수식\n$$${safeToTeX(obj)}$$\n\n### 2단계: 정리 및 계산\n$$${safeToTeX(simp)} = ${safeToTeX(finalObj)}$$`
+            };
+        }
+
+        // 결과 화면 렌더링 함수
+        function displaySolution(data) {
+            parsedProblemText.innerHTML = marked.parseInline(data.parsedProblem || '');
+            finalAnswerText.innerHTML = marked.parseInline(data.finalAnswer || '');
+            solutionStepsBody.innerHTML = marked.parse(data.stepsMarkdown || '');
+
+            // LaTeX 수식 변환 적용
+            renderMathInElementSafe(parsedProblemText);
+            renderMathInElementSafe(finalAnswerText);
+            renderMathInElementSafe(solutionStepsBody);
+
+            lastRawSolutionMarkdown = `[문제]\n${data.parsedProblem}\n\n[정답]\n${data.finalAnswer}\n\n[풀이 과정]\n${data.stepsMarkdown}`;
+
+            loadingState.classList.add('hidden');
+            emptyState.classList.add('hidden');
+            resultContainer.classList.remove('hidden');
+            copyResultBtn.classList.remove('hidden');
+
+            // 모바일 화면에서는 풀이 완료 시 결과 영역으로 자동 부드럽게 스크롤
+            if (window.innerWidth < 1024) {
+                resultContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        // 풀이 기록 저장 및 렌더링
+        function addToHistory(data) {
+            const item = {
+                id: Date.now(),
+                title: data.parsedProblem.replace(/\$/g, '').slice(0, 45) + (data.parsedProblem.length > 45 ? '...' : ''),
+                answer: data.finalAnswer.replace(/\$/g, ''),
+                data: data
+            };
+            solveHistory.unshift(item);
+            if (solveHistory.length > 10) solveHistory.pop();
+
+            try {
+                localStorage.setItem('ai_math_history', JSON.stringify(solveHistory));
+            } catch (e) {}
+            renderHistory();
+        }
+
+        function renderHistory() {
+            if (solveHistory.length === 0) {
+                historySection.classList.add('hidden');
+                return;
+            }
+            historySection.classList.remove('hidden');
+            historyList.innerHTML = '';
+
+            solveHistory.forEach(item => {
+                const li = document.createElement('li');
+                li.className = 'p-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50/70 border border-slate-200/70 cursor-pointer transition flex items-center justify-between gap-2';
+                li.innerHTML = `
+                    <div class="min-w-0 flex-1">
+                        <p class="text-xs font-medium text-slate-800 truncate">${item.title}</p>
+                        <p class="text-[11px] text-emerald-600 font-semibold truncate mt-0.5">정답: ${item.answer}</p>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                `;
+                li.addEventListener('click', () => {
+                    displaySolution(item.data);
+                    showToast('이전 풀이 기록을 불러왔습니다.');
+                });
+                historyList.appendChild(li);
+            });
+            lucide.createIcons();
+        }
+
+        clearHistoryBtn.addEventListener('click', () => {
+            solveHistory = [];
+            try {
+                localStorage.removeItem('ai_math_history');
+            } catch (e) {}
+            renderHistory();
+            showToast('풀이 기록이 모두 삭제되었습니다.');
+        });
+
+        // 풀이 시작 버튼 클릭 핸들러
+        solveBtn.addEventListener('click', () => {
+            const text = problemInput.value.trim();
+            if (!text) {
+                showToast('수학 문제를 입력해주세요!', 'error');
+                problemInput.focus();
+                return;
+            }
+
+            const selectedMode = document.querySelector('input[name="solveMode"]:checked')?.value || 'detailed';
+
+            // UI 로딩 상태 전환
+            solveBtn.disabled = true;
+            solveBtn.classList.add('opacity-70', 'cursor-not-allowed');
+            emptyState.classList.add('hidden');
+            resultContainer.classList.add('hidden');
+            copyResultBtn.classList.add('hidden');
+            loadingState.classList.remove('hidden');
+
+            // 짧은 시각적 피드백 후 브라우저 자체 엔진으로 즉시 계산
+            setTimeout(() => {
+                try {
+                    const solutionData = solveMathLocally(text, selectedMode);
+                    displaySolution(solutionData);
+                    addToHistory(solutionData);
+                    showToast('문제 풀이가 완료되었습니다!', 'success');
+                } catch (error) {
+                    loadingState.classList.add('hidden');
+                    emptyState.classList.remove('hidden');
+                    const rawErr = error && error.message ? String(error.message) : '';
+                    let errMsg = '수식을 해석하지 못했습니다. 식을 다시 확인해주세요.';
+                    if (rawErr.includes('does not equal')) {
+                        errMsg = '등식의 좌변과 우변 값이 서로 다릅니다! (거짓 명제)';
+                    } else if (rawErr.includes('Invalid')) {
+                        errMsg = '수식 형식을 인식하지 못했습니다. 숫자와 x, +, -, *, /, ^ 기호 위주로 입력해주세요! (예: 2x^2 - 5x - 3 = 0)';
+                    } else if (rawErr) {
+                        errMsg = rawErr;
+                    }
+                    showToast(errMsg, 'error');
+                } finally {
+                    solveBtn.disabled = false;
+                    solveBtn.classList.remove('opacity-70', 'cursor-not-allowed');
+                }
+            }, 250);
+        });
+
+        // Ctrl + Enter 단축키로 바로 풀이 실행
+        problemInput.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                solveBtn.click();
+            }
+        });
+    </script>
+</body>
+</html>
